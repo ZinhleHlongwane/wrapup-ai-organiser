@@ -39,6 +39,52 @@ def _in_note(snippet: str, note_norm: str) -> bool:
     return len(n) >= 4 and n in note_norm
 
 
+# Keep this deliberately narrow: only explicit assignment wording is accepted.
+_PERSON = r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?"
+_PEOPLE = rf"{_PERSON}(?:\s*(?:,|and|&)\s*{_PERSON})*"
+_ASSIGNMENT = re.compile(
+    rf"(?P<owner>{_PEOPLE})(?:\s*,?\s+"
+    r"(?:will|'ll|to|needs?\s+to|has\s+to|must|should|shall|"
+    r"is\s+going\s+to|is\s+to|please)\s+|:\s*)",
+)
+_TASK_STOP_WORDS = {
+    "a", "an", "and", "as", "at", "be", "by", "for", "from", "in", "into",
+    "it", "of", "on", "or", "the", "their", "them", "then", "there", "this",
+    "to", "with", "will", "would", "her", "his", "our", "your",
+}
+
+
+def _infer_owner(evidence: str, task: str) -> str | None:
+    """Infer an owner only when the task matches an explicit assignment in its evidence."""
+    task_words = {
+        word for word in re.findall(r"[a-z]+", task.lower())
+        if len(word) > 2 and word not in _TASK_STOP_WORDS
+    }
+    if not task_words:
+        return None
+
+    matches = list(_ASSIGNMENT.finditer(evidence))
+    candidates: list[tuple[tuple[int, int], str]] = []
+    task_verb = next(iter(re.findall(r"[a-z]+", task.lower())), "")
+    for index, match in enumerate(matches):
+        action_end = matches[index + 1].start() if index + 1 < len(matches) else len(evidence)
+        action_text = evidence[match.end():action_end]
+        action_words = set(re.findall(r"[a-z]+", action_text.lower()))
+        overlap = task_words & action_words
+        owner_name = match.group("owner").strip()
+        if overlap and owner_name.casefold() not in NO_OWNER:
+            # Prefer the assignment whose clause contains the task's leading verb.
+            score = (int(task_verb in action_words), len(overlap))
+            candidates.append((score, owner_name))
+
+    if not candidates:
+        return None
+
+    best_score = max(score for score, _ in candidates)
+    best_owners = {owner for score, owner in candidates if score == best_score}
+    return next(iter(best_owners)) if len(best_owners) == 1 else None
+
+
 def validate(raw: dict, note_text: str, ref: date) -> Extraction:
     summary = raw.get("summary")
     items = raw.get("actions")
@@ -80,11 +126,24 @@ def validate(raw: dict, note_text: str, ref: date) -> Extraction:
                 owner = "Me"
             elif owner.lower() in NO_OWNER:
                 owner = None
-            elif not re.search(rf"\b{re.escape(owner)}\b", note_text, re.I):
-                warnings.append(f"owner '{owner}' for '{task[:40]}' is not named in the note, left blank")
+            elif not re.search(rf"\b{re.escape(owner)}\b", evidence, re.I):
+                warnings.append(f"owner '{owner}' for '{task[:40]}' is not named in its evidence, left blank")
                 owner = None
         else:
             owner = None
+
+        # Evidence can contain more than one assignment. Match the task to the
+        # relevant assignment so a different person's name is not attached to it.
+        inferred_owner = _infer_owner(evidence, task)
+        if inferred_owner and owner != "Me":
+            if owner and owner.casefold() != inferred_owner.casefold():
+                warnings.append(
+                    f"owner '{owner}' for '{task[:40]}' did not match its evidence; "
+                    f"used '{inferred_owner}' instead"
+                )
+            elif owner is None:
+                warnings.append(f"recovered owner '{inferred_owner}' from the action evidence")
+            owner = inferred_owner
 
         due = None
         due_text = item.get("due_text")
