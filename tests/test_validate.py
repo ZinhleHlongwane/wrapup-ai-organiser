@@ -35,15 +35,65 @@ def test_all_invented_raises_so_fallback_runs():
         validate(good(evidence="Totally made up sentence here."), NOTE, REF)
 
 
-def test_invented_owner_is_blanked():
+def test_invented_owner_is_replaced_with_owner_from_evidence():
     r = validate(good(owner="Zodwa"), NOTE, REF)
-    assert r.actions[0].owner is None and any("Zodwa" in w for w in r.warnings)
+    assert r.actions[0].owner == "Thandi" and any("Zodwa" in w for w in r.warnings)
 
 
-@pytest.mark.parametrize("raw_owner,expected", [("I", "Me"), ("me", "Me"), ("unassigned", None), (None, None), ("", None), ("sipho", "sipho")])
+@pytest.mark.parametrize("raw_owner,expected", [("I", "Me"), ("me", "Me"), ("unassigned", "Thandi"), (None, "Thandi"), ("", "Thandi"), ("sipho", "Thandi")])
 def test_owner_normalisation(raw_owner, expected):
     r = validate(good(owner=raw_owner), NOTE, REF)
     assert r.actions[0].owner == expected
+
+
+def test_missing_owner_is_recovered_from_explicit_assignment():
+    r = validate(good(owner=None), NOTE, REF)
+    assert r.actions[0].owner == "Thandi"
+    assert any("recovered owner 'Thandi'" in w for w in r.warnings)
+
+
+def test_multiple_named_owners_are_preserved():
+    evidence = "Kabelo and Sipho will plan the pilot with five merchants on 3 February."
+    raw = good(task="Plan the pilot with five merchants", owner=None, due_text=None, evidence=evidence)
+    r = validate(raw, evidence, date(2027, 1, 18))
+    assert r.actions[0].owner == "Kabelo and Sipho"
+
+
+def test_owner_is_matched_to_the_correct_task_in_shared_evidence():
+    evidence = "Lerato will draft the privacy notice and Kabelo will review it."
+    raw = {"summary": "Two tasks.", "actions": [
+        {"task": "Draft the privacy notice", "owner": None, "due_text": None, "priority": "medium", "evidence": evidence},
+        {"task": "Review the privacy notice", "owner": None, "due_text": None, "priority": "medium", "evidence": evidence},
+    ]}
+    r = validate(raw, evidence, REF)
+    assert [action.owner for action in r.actions] == ["Lerato", "Kabelo"]
+
+
+def test_colon_labelled_owner_is_recovered():
+    evidence = "Thandi: set up the staging server by 2027-01-25."
+    raw = good(task="Set up the staging server", owner=None, due_text=None, evidence=evidence)
+    r = validate(raw, evidence, date(2027, 1, 18))
+    assert r.actions[0].owner == "Thandi"
+
+
+def test_group_reference_is_not_inferred_as_a_person():
+    evidence = "Everyone should add their leave dates to the shared calendar."
+    raw = good(task="Add leave dates to the shared calendar", owner=None, due_text=None, evidence=evidence)
+    r = validate(raw, evidence, REF)
+    assert r.actions[0].owner is None
+
+
+def test_person_mentioned_without_assignment_is_not_inferred_as_owner():
+    evidence = "We discussed the login bug with Sipho, but nobody agreed who would fix it."
+    raw = good(task="Fix the login bug", owner=None, due_text=None, evidence=evidence)
+    r = validate(raw, evidence, REF)
+    assert r.actions[0].owner is None
+
+
+def test_wrong_owner_from_same_evidence_is_corrected():
+    r = validate(good(owner="Sipho"), NOTE, REF)
+    assert r.actions[0].owner == "Thandi"
+    assert any("Sipho" in w for w in r.warnings)
 
 
 def test_deadline_words_not_in_note_are_ignored():
