@@ -10,7 +10,7 @@ An AI-powered personal organiser that turns meeting minutes, voice-note transcri
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-OpenAI--compatible-7B61FF)
-![Tests](https://img.shields.io/badge/Tests-53%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/Tests-60%20passing-2EA44F)
 
 </div>
 
@@ -160,7 +160,7 @@ Install the development dependencies and run the test suite:
     pip install -r requirements-dev.txt
     pytest
 
-**Current test result: 53 tests passing.**
+**Current test result: 60 tests passing.**
 
 The automated tests run without a network connection or a real API key. Model API behaviour is tested using a fake HTTP transport; the separate hosted-model experiment is described below.
 
@@ -171,7 +171,7 @@ The automated tests run without a network connection or a real API key. Model AP
 A model can return something that sounds convincing but is not supported by the source note. Wrapup applies checks before model-generated actions are saved:
 
 - **Evidence is required.** Each proposed action must include evidence from the original note. Unsupported actions are rejected.
-- **Owners are not guessed.** An owner must be present in the note; otherwise the owner remains blank.
+- **Owners are not guessed.** An owner must be supported by the action's evidence. If the model omits one, validation can recover a person only from explicit assignment wording (including joint owners and `Name:` labels) and only when the task matches that assignment. A person merely mentioned in the note is not treated as the owner.
 - **Dates are resolved in code.** The model supplies the wording of a deadline, while app/dates.py converts supported date phrases into calendar dates.
 - **Output is constrained.** Priority values are checked, duplicates are handled, and instruction-like text inside a note is not treated as an instruction to the application.
 
@@ -200,7 +200,7 @@ The experiment showed that a hosted model can interpret some messy language more
 | **Study group** | Both paths found six actions and resolved the relative dates, but neither retained the named owners. The model also added some unsupported specificity and priority choices. |
 | **Tricky project notes** | The model returned four actions; the fallback returned six, including a vague “Review it” task. Both ignored completed work, left data migration unassigned, did not turn an undecided question into a task and resisted the instruction-like text in the note. |
 
-The experiment reinforced an important design decision: **AI output still needs to be checked against its source.** Owner extraction remains a weakness, and both extraction paths can produce results that need human review.
+The experiment reinforced an important design decision: **AI output still needs to be checked against its source.** The first run exposed a repeatable owner-extraction gap: the model often returned `null` even when a sentence explicitly assigned the task to a named person. Ticket 4 adds a deterministic recovery step in validation. It matches each task against explicit assignment wording in its evidence, supports joint owners and `Name:` labels, and avoids assigning a person who is only mentioned. The original experiment results above are the pre-fix observations; the new regression tests cover the safeguard.
 
 ## How I used AI to build it
 
@@ -223,7 +223,7 @@ The same tricky sample exposed another issue: the rule-based extractor treated t
 Wrapup is a working local project, but there are still areas I would improve:
 
 - **Rule-based extraction:** the fallback uses patterns and can struggle with long, conversational sentences. It may produce vague tasks or retain pronouns without enough context.
-- **Owner extraction:** both extraction paths can miss names that are clearly present in a note.
+- **Owner extraction:** deterministic recovery covers common explicit assignment patterns, but indirect, ambiguous or unusually phrased ownership still needs human review.
 - **Model accuracy:** a hosted model can still omit information, add unsupported detail or assign a priority that is not clearly justified.
 - **Date support:** date expressions are English-only; time-of-day and time-zone handling are not implemented.
 - **User accounts and security:** this is a single-user local application. The API does not currently provide authentication, so it should not be exposed to the public internet as-is.
@@ -239,7 +239,8 @@ Wrapup is a working local project, but there are still areas I would improve:
 - [x] Add SQLite persistence and editable action details.
 - [x] Add automated tests and four sample notes.
 - [x] Run a manual comparison using a hosted Groq model.
-- [ ] Improve owner extraction and evidence handling for complex sentences.
+- [x] Recover explicitly assigned owners in AI validation, with regression tests for joint owners and multi-task evidence.
+- [ ] Improve owner extraction and evidence handling for indirect or complex sentences.
 - [ ] Add a “needs review” inbox for actions that are uncertain or changed by validation.
 - [ ] Add duplicate-note detection.
 - [ ] Add recurring tasks and calendar export.
