@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrapup - messy notes to tracked actions</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f7fb;--surface:#fff;--ink:#172033;--muted:#697386;--line:#e5e9f1;
+  --blue:#315eea;--blue-soft:#edf2ff;--red:#c83d45;--red-soft:#fff0f0;
+  --orange:#c66a19;--orange-soft:#fff4e9;--amber:#a87908;--amber-soft:#fff9df;
+  --green:#24784a;--green-soft:#eaf7ef;--purple:#7650b5;--purple-soft:#f4efff;
+  --grey:#667085;--grey-soft:#f0f2f5;--warn:#fff4d6;--warn-ink:#805600;
+}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--bg:#10151d;--surface:#19212d;--ink:#edf1f7;--muted:#a3adbd;--line:#303b4b;
+ --blue:#8ca6ff;--blue-soft:#202d4c;--red:#ff8585;--red-soft:#3a2227;--orange:#ffb36b;--orange-soft:#3b2b1e;
+ --amber:#e8c65d;--amber-soft:#39331c;--green:#79d6a0;--green-soft:#1d382b;--purple:#c1a0ff;--purple-soft:#302542;
+ --grey:#aab3c1;--grey-soft:#29313d;--warn:#3a321d;--warn-ink:#f4d27c}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{max-width:1180px;margin:0 auto;padding:30px 22px 10px}
+header .eyebrow{margin:0 0 4px;color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+header h1{margin:0;font-size:30px;letter-spacing:-.04em}
+header p{max-width:720px;margin:5px 0 0;color:var(--muted)}
+main{max-width:1180px;margin:0 auto;padding:14px 22px 54px;display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(20,35,65,.035)}
+.card h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:13px}
+.section-sub{margin:3px 0 0;color:var(--muted);font-size:13px}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:"＋";float:right;color:var(--blue);font-weight:700}
+details[open]>summary:after{content:"−"}
+details.panel>summary{font-weight:700}
+details.panel[open]>summary{margin-bottom:16px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:10px 0 5px}
+textarea,input,select{width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 11px}
+textarea{min-height:150px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--blue) 28%,transparent);border-color:var(--blue)}
+.form-grid{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:inherit;padding:9px 13px;cursor:pointer}
+button.primary{background:var(--blue);color:white;border-color:var(--blue);font-weight:700;padding:10px 18px}
+button:disabled{opacity:.6;cursor:wait}
+button.link{border:0;background:transparent;padding:3px 6px;color:var(--muted);font-size:12px}
+button.link:hover{color:var(--ink);text-decoration:underline}
+.samples{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:12px 0 4px;font-size:12px;color:var(--muted)}
+.samples button{padding:5px 10px;font-size:12px;border-radius:99px;background:var(--bg)}
+.small{font-size:12.5px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:650;padding:3px 8px;border-radius:99px;background:var(--grey-soft);color:var(--grey);white-space:nowrap}
+.chip.warn{background:var(--warn);color:var(--warn-ink)}
+.chip.ok{background:var(--green-soft);color:var(--green)}
+.chip.high{background:var(--red-soft);color:var(--red)}
+.chip.medium{background:var(--amber-soft);color:var(--amber)}
+.chip.low{background:var(--green-soft);color:var(--green)}
+.mode{margin-top:12px;padding:9px 11px;background:var(--bg);border-radius:9px}
+.result{display:flex;align-items:flex-start;gap:12px;margin-top:16px;padding:13px 15px;border:1px solid #cbd7ff;background:var(--blue-soft);border-radius:12px}
+.result-mark{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:var(--blue);color:white;font-weight:800}
+.result-body{min-width:0;flex:1}
+.result-title{font-weight:750}
+.result p{margin:3px 0 0;color:var(--ink)}
+.notice{font-size:12.5px;background:var(--warn);color:var(--warn-ink);padding:8px 11px;border-radius:9px;margin-top:9px}
+.legend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:15px 0 18px}
+.legend-item{min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.legend-top{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);font-weight:650}
+.legend-count{display:block;margin-top:2px;font-size:20px;font-weight:800;letter-spacing:-.04em}
+.dot{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.dot.overdue{background:var(--red)}.dot.today{background:var(--orange)}.dot.week{background:var(--amber)}.dot.later{background:var(--green)}.dot.nodate{background:var(--purple)}.dot.done{background:var(--grey)}
+.filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;gap:9px;align-items:center;margin:16px 0}
+.filters label.inline{display:flex;gap:7px;align-items:center;margin:0;color:var(--muted);font-size:13px;white-space:nowrap}
+.filters label.inline input{width:17px;height:17px;margin:0}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.group{min-width:0;padding:13px;border:1px solid var(--line);border-top:3px solid var(--group-color);border-radius:13px;background:var(--surface)}
+.group.overdue{--group-color:var(--red);--group-soft:var(--red-soft)}
+.group.today{--group-color:var(--orange);--group-soft:var(--orange-soft)}
+.group.week{--group-color:var(--amber);--group-soft:var(--amber-soft)}
+.group.later{--group-color:var(--green);--group-soft:var(--green-soft)}
+.group.nodate{--group-color:var(--purple);--group-soft:var(--purple-soft)}
+.group.done{--group-color:var(--grey);--group-soft:var(--grey-soft)}
+.group h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--group-color)}
+.group h3 .count{margin-left:auto;padding:2px 8px;border-radius:99px;background:var(--group-soft);font-size:11px;letter-spacing:0}
+.item{display:grid;grid-template-columns:19px minmax(0,1fr) auto;gap:9px;padding:11px 10px;border:1px solid var(--line);border-left:3px solid var(--group-color);border-radius:10px;margin-top:7px;align-items:start;background:var(--surface)}
+.item.done .task{text-decoration:line-through;color:var(--muted)}
+.item input[type=checkbox]{width:17px;height:17px;margin:3px 0 0;accent-color:var(--green)}
+.task{font-weight:650;overflow-wrap:anywhere;line-height:1.4}
+.item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.due-label{display:inline-block;margin-top:5px;color:var(--group-color);font-size:11.5px;font-weight:750}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.meta .from{font-size:11.5px;color:var(--muted)}
+.item-tools{display:flex;align-items:center;gap:2px}
+.item details{margin-top:8px}
+.item details summary{font-size:11.5px;color:var(--muted);font-weight:650}
+.item details summary:after{content:"＋"}
+.item details[open] summary:after{content:"−"}
+.edit-fields{display:grid;grid-template-columns:1fr 1fr 100px;gap:7px;margin-top:8px}
+.edit-fields label{margin:0;font-size:10px}
+.edit-fields input,.edit-fields select{padding:6px 7px;font-size:12px}
+.empty{color:var(--muted);padding:25px 12px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.notes-list .n{padding:10px 0;border-top:1px solid var(--line)}
+.notes-list .n:first-child{border-top:0}
+.past-notes{margin-top:4px}
+.past-notes summary{padding:4px 0;font-weight:700}
+@media(max-width:760px){
+ header{padding:22px 15px 8px}header h1{font-size:26px}
+ main{padding:10px 15px 36px;gap:14px}
+ .card{padding:15px}
+ .legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .board{grid-template-columns:1fr}
+ .form-grid{grid-template-columns:1fr}
+ .filters{grid-template-columns:1fr 1fr}
+ .filters label.inline{grid-column:1/-1}
+}
+@media(max-width:420px){
+ .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters{grid-template-columns:1fr}
+ .edit-fields{grid-template-columns:1fr 1fr}
+ .item{grid-template-columns:18px minmax(0,1fr) auto;gap:7px;padding:9px 7px}
+}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Your personal action workspace</p>
+  <h1>Wrapup</h1>
+  <p>Turn messy notes into clear actions. See what needs attention, who owns it and when it is due.</p>
+</header>
+<main>
+  <section class="card">
+    <details class="panel" id="addPanel">
+      <summary><h2 style="display:inline">Add a note</h2><span class="section-sub"> Paste meeting notes, a voice-note transcript or study notes to organise them.</span></summary>
+      <div class="samples"><span>Try a sample:</span><span id="samples"></span></div>
+      <div class="form-grid">
+        <div>
+          <label for="title">Title (optional)</label>
+          <input id="title" maxlength="120" placeholder="e.g. Weekly stand-up">
+        </div>
+        <div>
+          <label for="noteDate">Note date</label>
+          <input id="noteDate" type="date">
+        </div>
+      </div>
+      <label for="text">Your notes</label>
+      <textarea id="text" placeholder="Paste your notes here. Names, dates and deadlines are picked up when the text gives them."></textarea>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="small">Wrapup will extract actions and check them before saving.</span>
+        <button id="go" class="primary">Organise notes</button>
+      </div>
+      <div id="mode" class="small mode"></div>
+    </details>
+    <div id="result"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <div>
+        <h2>Your action board</h2>
+        <p class="section-sub">Actions are grouped by due date so the most urgent work is easy to spot.</p>
+      </div>
+      <span id="totalCount" class="chip">0 actions</span>
+    </div>
+    <div id="legend" class="legend"></div>
+    <div class="filters">
+      <select id="fOwner" aria-label="Filter by owner"></select>
+      <input id="fSearch" placeholder="Search actions..." aria-label="Search tasks">
+      <label class="inline"><input id="fDone" type="checkbox"> Show done</label>
+    </div>
+    <div id="board" class="board"></div>
+  </section>
+
+  <section class="card past-notes">
+    <details id="pastPanel">
+      <summary>Past notes <span class="small">— review or remove notes you have organised</span></summary>
+      <div id="notes" class="notes-list"></div>
+    </details>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const res = await fetch('/api' + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { const j = await res.json(); msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch (e) {}
+    throw new Error(msg);
+  }
+  return res.status === 204 ? null : res.json();
+};
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) n.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return n;
+}
+const iso = (d) => { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+const today = () => iso(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+const fmtDate = (s) => new Date(s + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+let actions = [];
+let newActionIds = new Set();
+
+function bucket(a) {
+  if (a.status === 'done') return 'done';
+  if (!a.due) return 'nodate';
+  const t = today();
+  if (a.due < t) return 'overdue';
+  if (a.due === t) return 'today';
+  if (a.due <= addDays(t, 7)) return 'week';
+  return 'later';
+}
+const GROUPS = [
+  ['overdue', 'Overdue'], ['today', 'Today'], ['week', 'Next 7 days'],
+  ['later', 'Later'], ['nodate', 'No date'], ['done', 'Done']
+];
+
+function dueLabel(a) {
+  if (a.status === 'done') return 'Completed';
+  if (!a.due) return 'No due date';
+  const t = today();
+  const diff = Math.round((new Date(a.due + 'T00:00:00') - new Date(t + 'T00:00:00')) / 86400000);
+  if (diff < 0) return `Overdue by ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} · ${fmtDate(a.due)}`;
+  if (diff === 0) return 'Due today';
+  if (diff === 1) return 'Due tomorrow';
+  return `Due ${fmtDate(a.due)}`;
+}
+
+async function patch(id, body) {
+  try { await api('/actions/' + id, { method: 'PATCH', body: JSON.stringify(body) }); await loadActions(); }
+  catch (e) { alert('Could not save: ' + e.message); }
+}
+
+function itemRow(a, opts = {}) {
+  const flags = [];
+  if (!a.owner) flags.push(el('span', { class: 'chip warn' }, 'No owner'));
+  if (!a.due) flags.push(el('span', { class: 'chip warn' }, 'No date'));
+  const check = el('input', {
+    type: 'checkbox', checked: a.status === 'done', 'aria-label': 'Mark action done',
+    onchange: (e) => patch(a.id, { status: e.target.checked ? 'done' : 'todo' })
+  });
+  const owner = el('input', { value: a.owner || '', placeholder: 'Owner', 'aria-label': 'Owner',
+    onchange: (e) => patch(a.id, { owner: e.target.value.trim() || null }) });
+  const due = el('input', { type: 'date', value: a.due || '', 'aria-label': 'Due date',
+    onchange: (e) => patch(a.id, { due: e.target.value || null }) });
+  const prio = el('select', { 'aria-label': 'Priority', onchange: (e) => patch(a.id, { priority: e.target.value }) },
+    ['high', 'medium', 'low'].map((p) => el('option', { value: p, selected: a.priority === p }, p)));
+  const del = el('button', { class: 'link', title: 'Delete action', onclick: async () => {
+    if (confirm('Delete this action?')) { await api('/actions/' + a.id, { method: 'DELETE' }); loadActions(); }
+  } }, 'Delete');
+  const chips = [
+    ...flags,
+    el('span', { class: 'chip ' + (a.priority || 'medium') }, (a.priority || 'medium') + ' priority'),
+    opts.hideSource ? null : el('span', { class: 'from' }, 'From: ' + a.note_title)
+  ];
+  return el('article', { class: 'item ' + bucket(a) + (a.status === 'done' ? ' done' : '') },
+    check,
+    el('div', {},
+      el('div', { class: 'item-top' },
+        el('div', { class: 'task' }, a.task),
+        newActionIds.has(a.id) ? el('span', { class: 'chip ok' }, 'New') : null),
+      el('div', { class: 'due-label' }, dueLabel(a)),
+      el('div', { class: 'meta' }, chips),
+      el('details', {},
+        el('summary', {}, 'Edit'),
+        el('div', { class: 'edit-fields' },
+          el('div', {}, el('label', {}, 'Owner'), owner),
+          el('div', {}, el('label', {}, 'Due date'), due),
+          el('div', {}, el('label', {}, 'Priority'), prio)
+        )
+      )
+    ),
+    el('div', { class: 'item-tools' }, del)
+  );
+}
+
+function renderLegend(shownActions) {
+  const legend = $('legend'); legend.replaceChildren();
+  const allVisible = actions;
+  const counts = GROUPS.map(([key, label]) => {
+    const count = allVisible.filter(a => bucket(a) === key).length;
+    return el('div', { class: 'legend-item' },
+      el('div', { class: 'legend-top' }, el('span', { class: 'dot ' + key }), label),
+      el('span', { class: 'legend-count' }, String(count)));
+  });
+  legend.append(...counts);
+  $('totalCount').textContent = `${shownActions.length} action${shownActions.length === 1 ? '' : 's'} shown`;
+}
+
+function renderBoard() {
+  const owners = [...new Set(actions.map((a) => a.owner).filter(Boolean))].sort();
+  const sel = $('fOwner'), current = sel.value;
+  sel.replaceChildren(el('option', { value: '' }, 'All owners'), el('option', { value: '__none__' }, 'No owner'), owners.map((o) => el('option', { value: o }, o)));
+  sel.value = [...sel.options].some((o) => o.value === current) ? current : '';
+  const q = $('fSearch').value.toLowerCase(), showDone = $('fDone').checked, ownerF = sel.value;
+  const shown = actions.filter((a) => (showDone || a.status !== 'done')
+    && (!q || a.task.toLowerCase().includes(q))
+    && (!ownerF || (ownerF === '__none__' ? !a.owner : a.owner === ownerF)));
+  renderLegend(shown);
+  const board = $('board'); board.replaceChildren();
+  if (!shown.length) {
+    board.append(el('div', { class: 'empty' }, actions.length ? 'Nothing matches these filters.' : 'No actions yet. Open “Add a note” above or try one of the samples.'));
+    return;
+  }
+  for (const [key, label] of GROUPS) {
+    const items = shown.filter((a) => bucket(a) === key);
+    if (!items.length) continue;
+    board.append(el('section', { class: 'group ' + key },
+      el('h3', {}, label, el('span', { class: 'count' }, String(items.length))),
+      items.map((a) => itemRow(a))));
+  }
+}
+
+async function loadActions() {
+  actions = await api('/actions');
+  renderBoard();
+  await loadNotes();
+}
+
+async function loadNotes() {
+  const notes = await api('/notes'), box = $('notes'); box.replaceChildren();
+  if (!notes.length) { box.append(el('div', { class: 'small' }, 'No notes organised yet.')); return; }
+  for (const n of notes) {
+    box.append(el('div', { class: 'n' },
+      el('div', {}, el('strong', {}, n.title), ' ',
+        el('span', { class: 'chip' }, n.note_date), ' ',
+        el('span', { class: 'chip ' + (n.source === 'ai' ? 'ok' : '') }, n.source === 'ai' ? 'AI' : 'Rule-based'),
+        ' ', el('span', { class: 'small' }, n.action_count + ' action' + (n.action_count === 1 ? '' : 's'))),
+      el('div', { class: 'small' }, n.summary),
+      el('button', { class: 'link', onclick: async () => {
+        if (confirm('Delete this note and its actions?')) {
+          await api('/notes/' + n.id, { method: 'DELETE' }); await loadActions(); $('result').replaceChildren();
+        }
+      } }, 'Delete note')));
+  }
+}
+
+function showResult(note) {
+  const r = $('result'); r.replaceChildren();
+  newActionIds = new Set((note.actions || []).map(a => a.id));
+  const via = note.source === 'ai' ? 'AI extraction, checked by validation' : 'Rule-based fallback';
+  const result = el('div', { class: 'result' },
+    el('div', { class: 'result-mark' }, '✓'),
+    el('div', { class: 'result-body' },
+      el('div', { class: 'result-title' }, `Note organised · ${note.actions.length} action${note.actions.length === 1 ? '' : 's'} found`),
+      el('p', {}, note.summary),
+      el('div', { class: 'small', style: 'margin-top:5px' }, via),
+      note.ai_error ? el('div', { class: 'notice' }, note.ai_error) : null,
+      note.warnings.length ? el('details', { style: 'margin-top:8px' },
+        el('summary', {}, `${note.warnings.length} validation note${note.warnings.length === 1 ? '' : 's'}`),
+        el('ul', {}, note.warnings.map((w) => el('li', { class: 'small' }, w)))) : null
+    ));
+  r.append(result);
+}
+
+$('go').addEventListener('click', async () => {
+  const text = $('text').value.trim();
+  if (!text) { $('text').focus(); return; }
+  const btn = $('go'); btn.disabled = true; btn.textContent = 'Organising...';
+  try {
+    const body = { text, title: $('title').value.trim() || null, note_date: $('noteDate').value || null };
+    const note = await api('/notes', { method: 'POST', body: JSON.stringify(body) });
+    showResult(note);
+    await loadActions();
+    $('addPanel').open = false;
+    $('text').value = '';
+    $('title').value = '';
+    $('pastPanel').open = false;
+  } catch (e) {
+    $('result').replaceChildren(el('div', { class: 'notice' }, 'Could not organise this note: ' + e.message));
+  } finally { btn.disabled = false; btn.textContent = 'Organise notes'; }
+});
+for (const id of ['fOwner', 'fSearch', 'fDone']) $(id).addEventListener('input', renderBoard);
+let dateTouched = false;
+$('noteDate').addEventListener('change', () => { dateTouched = true; });
+$('text').addEventListener('input', () => {
+  if (dateTouched) return;
+  const m = $('text').value.match(/^\s*(?:meeting\s+)?date\s*:\s*(\d{4}-\d{2}-\d{2})/im);
+  $('noteDate').value = m ? m[1] : today();
+});
+
+(async () => {
+  $('noteDate').value = today();
+  try {
+    const h = await api('/health');
+    $('mode').textContent = h.ai_enabled
+      ? `AI extraction is on (${h.model}); results are checked and can fall back to rules.`
+      : 'AI extraction is off. Wrapup is using its rule-based extractor; see the README to enable a model.';
+    for (const s of await api('/samples')) {
+      $('samples').append(el('button', { onclick: () => {
+        $('text').value = s.text; $('title').value = '';
+        const m = s.text.match(/^\s*date\s*:\s*(\d{4}-\d{2}-\d{2})/im);
+        $('noteDate').value = m ? m[1] : today();
+        $('addPanel').open = true;
+        $('text').focus();
+      } }, s.name.replace(/^\d+ /, '')), ' ');
+    }
+  } catch (e) { $('mode').textContent = 'Could not connect to the API. Is the server running?'; }
+  try { await loadActions(); } catch (e) { $('board').append(el('div', { class: 'notice' }, 'Could not load actions: ' + e.message)); }
+})();</script>
+</body>
+</html>

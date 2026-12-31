@@ -1,0 +1,14 @@
+Databases study group, week 2
+Date: 2027-01-14
+
+Present: Zanele, Musa, Pule, Aisha
+
+We went through normalisation up to third normal form and everyone agreed the foreign key examples were the hardest part. Musa explained how composite keys work and it finally clicked for most of us.
+
+Next steps
+1. Zanele will upload her ERD for the library system to the shared drive by Sunday.
+2. Musa needs to finish the SQL joins worksheet before next Tuesday.
+3. Pule to email the lecturer about the assignment extension on 20 January.
+4. Aisha will book a room for the revision session in two weeks.
+5. All of us must read chapter 5 before the next session.
+6. The group should decide on a final project topic by the end of the month.

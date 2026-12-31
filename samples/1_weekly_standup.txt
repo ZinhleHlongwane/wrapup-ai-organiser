@@ -1,0 +1,14 @@
+Weekly product stand-up
+Date: 2027-01-11
+Attendees: Thandi, Sipho, Lerato, Kabelo
+
+Thandi reported that the onboarding redesign is on track and user testing went well.
+Sipho said the login bug is back for some Android users. It is urgent because the beta launch is on 14 January.
+We agreed to keep the scope of the first release small and push the reporting dashboard to the next release.
+
+Action items:
+- Sipho to fix the login bug before 14 January.
+- Thandi will send the revised budget to finance by Friday.
+- Lerato: update the onboarding screens with the new copy by end of the week.
+- Kabelo to book the venue for the team retreat.
+- Everyone should add their leave dates to the shared calendar.
